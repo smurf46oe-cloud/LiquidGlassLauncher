@@ -1,10 +1,11 @@
+
 name: Build Liquid Glass Launcher APK
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'iOS27LiquidLauncher-source.zip'
+      - '**.zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -13,6 +14,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -23,27 +25,35 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle 8.9
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: '8.9'
 
       - name: Extract Android project
-        run: unzip -q iOS27LiquidLauncher-source.zip -d source
-
-     
-      - name: Fix Java Kotlin compatibility
         run: |
-          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g' source/iOS27LiquidLauncher/app/build.gradle.kts
+          mkdir -p source
+          unzip -q *.zip -d source
 
+      - name: Configure JVM 17
+        run: |
+          FILE=$(find source -name build.gradle.kts -path '*/app/*' | head -n 1)
+          sed -i '/compileSdk = 35/a\
+              compileOptions {\
+                  sourceCompatibility = JavaVersion.VERSION_17\
+                  targetCompatibility = JavaVersion.VERSION_17\
+              }\
+              kotlinOptions {\
+                  jvmTarget = "17"\
+              }' "$FILE"
 
       - name: Build debug APK
-        run: gradle -p source/iOS27LiquidLauncher :app:assembleDebug --no-daemon
+        run: |
+          DIR=$(find source -name settings.gradle.kts -printf '%h\n' | head -n 1)
+          gradle -p "$DIR" :app:assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: LiquidGlassLauncher-debug-apk
-          path: source/iOS27LiquidLauncher/app/build/outputs/apk/debug/*.apk
+          path: source/**/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
