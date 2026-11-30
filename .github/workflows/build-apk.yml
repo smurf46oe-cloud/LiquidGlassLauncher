@@ -31,6 +31,12 @@ jobs:
       - name: Extract Android project
         run: unzip -q iOS27LiquidLauncher-source.zip -d source
 
+     
+      - name: Fix Java Kotlin compatibility
+        run: |
+          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g' source/iOS27LiquidLauncher/app/build.gradle.kts
+
+
       - name: Build debug APK
         run: gradle -p source/iOS27LiquidLauncher :app:assembleDebug --no-daemon
 
